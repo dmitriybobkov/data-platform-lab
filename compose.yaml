@@ -1,19 +1,38 @@
+x-postgres: &postgres
+  image: postgres:17
+  healthcheck:
+    test:
+      - CMD-SHELL
+      - >-
+        PGPASSWORD="$$POSTGRES_PASSWORD" psql -X -w -h 127.0.0.1
+        -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c 'SELECT 1'
+    interval: 30s
+    timeout: 3s
+    retries: 12
+
 services:
-  postgres:
-    image: postgres:17
+  postgres-source:
+    <<: *postgres
     environment:
-      POSTGRES_DB: data_platform
+      POSTGRES_DB: shop_db
+      POSTGRES_USER: data_platform
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_source_data:/var/lib/postgresql/data
+
+  postgres-dwh:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: dwh_db
       POSTGRES_USER: data_platform
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "data_platform", "-d", "data_platform"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
 
 volumes:
+  postgres_source_data:
   postgres_data:
